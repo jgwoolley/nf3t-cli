@@ -12,13 +12,17 @@ import com.yelloowstone.nf2t.maven.MavenParser;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.IVersionProvider;
 import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 @Command(name = "validateJar", aliases = { "validateNar" }, description = "This command parses a Java Archive file (JAR), as well as the extension-manifest.xml from a NiFi Archive File (NAR), which should be present in a valid NAR.")
 public class SubCommandValidateJar implements Callable<Integer>, IVersionProvider {
 
-	@Parameters
+	@Option(names = { "-h", "--help" }, usageHelp = true, description = "Show this help message and exit.")
+	private boolean helpRequested;
+
+	@Parameters(arity = "1..*", paramLabel = "FILE", description = "The JAR or NAR file(s) to parse.")
 	private Path[] narPaths;
 	private final ObjectMapper mapper;
 	private final MavenParser jarParser;
@@ -42,7 +46,7 @@ public class SubCommandValidateJar implements Callable<Integer>, IVersionProvide
 	public Integer call() throws Exception {
 		for (final Path narPath : narPaths) {
 			if (!Files.isRegularFile(narPath)) {
-				System.err.println(narPath.toAbsolutePath());
+				System.err.println("File not found: " + narPath.toAbsolutePath());
 				return 1;
 			}
 

@@ -41,7 +41,10 @@ public class FlowFilePackageVersion {
 	}
 
 	public Path getDefaultName(Path parent) {
-		return parent.resolve("data" + fileExtension);
+		return getDefaultName(parent, fileExtension);
+	}
 
+	public Path getDefaultName(Path parent, String extension) {
+		return parent.resolve("data" + extension);
 	}
 }

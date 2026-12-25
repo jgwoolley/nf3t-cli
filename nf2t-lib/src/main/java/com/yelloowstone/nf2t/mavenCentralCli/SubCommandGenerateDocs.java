@@ -417,12 +417,14 @@ public class SubCommandGenerateDocs extends AbstractSubCommand {
 			
 			int buildManPageResult = buildManPage(projectPath, configuration, mavenProject);
 			if (buildManPageResult != 0) {
-				return buildIndexResult;
+				System.err.println("Could not create Man Pages for Project: " + mavenProject);
+				return buildManPageResult;
 			}		
 
 			int buildJavaDocsResult = buildJavaDocs(projectPath, configuration, mavenProject);
 			if (buildJavaDocsResult != 0) {
-				return buildIndexResult;
+				System.err.println("Could not create JavaDocs for Project: " + mavenProject);
+				return buildJavaDocsResult;
 			}
 		} catch (Exception e) {
 			System.err.println("Error in creating Documentation for Project: " + mavenProject);
@@ -455,7 +457,11 @@ public class SubCommandGenerateDocs extends AbstractSubCommand {
 			return 1;
 		}
 
-		buildIndex(distPath, configuration, mavenProjects);
+		final int buildIndexResult = buildIndex(distPath, configuration, mavenProjects);
+		if (buildIndexResult != 0) {
+			return buildIndexResult;
+		}
+
 		for (final MavenProject mavenProject : mavenProjects) {
 			final int returnCode = packageDocumentation(distPath, configuration, mavenProject);
 			if (returnCode != 0) {

@@ -201,7 +201,17 @@ public class MavenCoordinate {
 	}
 
 	public static MavenCoordinate parseCoordinate(final String mavenCoordinate) {
-		final String[] split = mavenCoordinate.split("\\.");
+		final String[] split = mavenCoordinate.split(":", -1);
+		
+		if(split.length < 2 || split.length > 5) {
+			throw new IllegalArgumentException("Must have between 2 and 5 elements split by colon.");
+		}
+		
+		for(final String element : split) {
+			if(element.trim().isEmpty()) {
+				throw new IllegalArgumentException("Elements must not be empty.");
+			}
+		}
 		
 		final String groupId = split[0];
 		final String artifactId = split[1];
@@ -219,14 +229,27 @@ public class MavenCoordinate {
 			final String version = split[3];
 			
 			return new MavenCoordinate(groupId, artifactId, version, packaging, null);
-		} else if(split.length == 5) {
+		} else {
 			final String packaging = split[2];
 			final String classifier = split[3];
 			final String version = split[4];
 			
 			return new MavenCoordinate(groupId, artifactId, version, packaging, classifier);
 		}
-		
-		throw new IllegalArgumentException("Must have between 2 and 5 elements split by period.");
+	}
+
+	/**
+	 * Checks this coordinate against a filter, where any element missing from the filter matches everything.
+	 */
+	public boolean matches(final MavenCoordinate filter) {
+		return matches(filter.getGroupId(), getGroupId())
+				&& matches(filter.getArtifactId(), getArtifactId())
+				&& matches(filter.getVersion(), getVersion())
+				&& matches(filter.getPackaging(), getPackaging())
+				&& matches(filter.getClassifier(), getClassifier());
+	}
+
+	private static boolean matches(final String filter, final String value) {
+		return filter == null || filter.equals(value);
 	}
 }

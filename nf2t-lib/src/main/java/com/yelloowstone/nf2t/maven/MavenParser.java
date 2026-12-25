@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -264,29 +265,25 @@ public class MavenParser {
 		return this.packagingToExtensionLut.get(packaging);
 	}
 	
-	public MavenProject parseMavenProject(final boolean checkPicocli, final Instant buildTime,
-			final MavenCoordinate[] mavenCoordinateFilters, final Path projectPath) {
+	private static boolean isSourceProject(final Path projectPath) {
+		return Files.isRegularFile(projectPath.resolve("pom.xml")) && Files.isDirectory(projectPath.resolve("target"));
+	}
 
-		final Path pomPath = projectPath.resolve("pom.xml");
-		final Path targetPath = projectPath.resolve("target");
+	private static Model readMavenModel(final Path projectPath) {
+		return isSourceProject(projectPath) ? MavenParser.generateEffectivePom(projectPath)
+				: MavenParser.findEffectivePom(projectPath);
+	}
 
-		Path artifactsPath;
-		Model mavenModel;
+	private static boolean matchesFilters(final MavenCoordinate coordinate,
+			final MavenCoordinate[] mavenCoordinateFilters) {
+		return mavenCoordinateFilters.length == 0
+				|| Arrays.stream(mavenCoordinateFilters).anyMatch(coordinate::matches);
+	}
 
-		if (Files.isRegularFile(pomPath) && Files.isDirectory(targetPath)) {
-			artifactsPath = targetPath;
-			mavenModel = MavenParser.generateEffectivePom(projectPath);
-		} else {
-			artifactsPath = projectPath;
-			mavenModel = MavenParser.findEffectivePom(projectPath);
-		}
-
-		if (mavenModel == null) {
-			return null;
-		}
-
+	private MavenProject parseMavenProject(final boolean checkPicocli, final Instant buildTime, final Path projectPath,
+			final Model mavenModel, final MavenCoordinate baseCoordinate) {
+		final Path artifactsPath = isSourceProject(projectPath) ? projectPath.resolve("target") : projectPath;
 		final String gitHash = GitUtils.createGitHash(projectPath);
-		final MavenCoordinate baseCoordinate = MavenCoordinate.readModel(mavenModel);
 		final Path baseArtifactPath = baseCoordinate.resolveFilePath(artifactsPath);
 
 		if (!Files.isRegularFile(baseArtifactPath)) {
@@ -325,7 +322,20 @@ public class MavenParser {
 		final Instant buildTime = Instant.now();
 
 		for (final Path projectPath : paths) {
-			final MavenProject project = parseMavenProject(isPicocli, buildTime, mavenCoordinateFilters, projectPath);
+			final Model mavenModel = readMavenModel(projectPath);
+			if (mavenModel == null) {
+				System.err.println("Could not process project: " + projectPath);
+				return null;
+			}
+
+			final MavenCoordinate baseCoordinate = MavenCoordinate.readModel(mavenModel);
+			if (!matchesFilters(baseCoordinate, mavenCoordinateFilters)) {
+				System.out.println("Skipping project, as it does not match the given Maven coordinate(s): " + projectPath);
+				continue;
+			}
+
+			final MavenProject project = parseMavenProject(isPicocli, buildTime, projectPath, mavenModel,
+					baseCoordinate);
 			if (project == null) {
 				System.err.println("Could not process project: " + projectPath);
 				return null;

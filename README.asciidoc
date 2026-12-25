@@ -49,6 +49,8 @@ I've developed several versions of this project over the years, and created a We
 
 == How to Build
 
+Requires Java 11 or later, and Maven.
+
 * Run the link:./update.sh[update.sh] script to update the versions of the project.
 * Run the link:./build.sh[build.sh] to build the project and get the *.maven.zip file to upload to Maven Central Repository.
 

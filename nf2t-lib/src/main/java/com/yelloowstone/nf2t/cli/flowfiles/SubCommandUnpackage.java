@@ -5,7 +5,9 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -36,12 +38,57 @@ public class SubCommandUnpackage extends AbstractFlowFilesSubCommand {
 			+ FlowFileStreamResult.INPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
 	private String inputOption;
 	@Option(names = { "-o", "--out" }, description = "The output path."
-			+ FlowFileStreamResult.OUTPUTPATH_UNPACKAGE_DESCRIPTION, required = false)
+			+ FlowFileStreamResult.OUTPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
 	private String outputOption;
-	@Option(names = { "-u", "--uuid" }, description = FlowFileStreamResult.UUID_DESCRIPTION, defaultValue = "true")
+	@Option(names = { "-u", "--uuid" }, description = FlowFileStreamResult.UUID_DESCRIPTION, defaultValue = "false", fallbackValue = "true", arity = "0..1")
 	private boolean uuidFilenames;
 	@Option(names = { "-r", "--results" }, description = FlowFileStreamResult.RESULTS_PATH_DESCRIPTION)
 	private String resultsPath;
+
+	/**
+	 * Generates a filename that is safe to create in the output directory. The
+	 * filename attribute comes from the FlowFile, so it cannot be trusted to not
+	 * contain a path such as "../../file".
+	 * 
+	 * @return the last element of the given filename, or null if there isn't a usable one.
+	 */
+	private static String toSafeFilename(final String filename) {
+		if (filename == null) {
+			return null;
+		}
+
+		final String name = filename.substring(Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\')) + 1);
+		if (name.trim().isEmpty() || name.equals(".") || name.equals("..")) {
+			return null;
+		}
+
+		return name;
+	}
+
+	/**
+	 * Renames the content to the given filename. If that name is already taken, a
+	 * number is added before the file extension, so that no content is overwritten.
+	 */
+	private static Path renameContent(final Path contentPath, final String filename) throws IOException {
+		final int extensionIndex = filename.lastIndexOf('.');
+		final String prefix = extensionIndex > 0 ? filename.substring(0, extensionIndex) : filename;
+		final String postfix = extensionIndex > 0 ? filename.substring(extensionIndex) : "";
+
+		String candidate = filename;
+		for (int index = 1;; index++) {
+			try {
+				final Path newContentPath = contentPath.resolveSibling(candidate);
+				if (!contentPath.getParent().equals(newContentPath.getParent())) {
+					throw new IOException("Filename is not within the output path: " + filename);
+				}
+				return Files.move(contentPath, newContentPath);
+			} catch (FileAlreadyExistsException e) {
+				candidate = prefix + "_" + index + postfix;
+			} catch (InvalidPathException e) {
+				throw new IOException("Filename is not valid: " + filename, e);
+			}
+		}
+	}
 
 	private void unpackageFlowFileInputStream(final FlowFileStreamResult result, final InputStream is,
 			final SourceFile source, final FlowFilePackageVersion packageVersion) {
@@ -51,29 +98,32 @@ public class SubCommandUnpackage extends AbstractFlowFilesSubCommand {
 
 		try {
 			do {
-				final Path contentPath = result.getOutputPath().resolve(UUID.randomUUID().toString() + ".dat");
-				FlowFileResult flowFileResult = null;
-				try (OutputStream out = contentPath == null ? OutputStream.nullOutputStream()
-						: Files.newOutputStream(contentPath)) {
-					final Map<String, String> attributes = unpackager.unpackageFlowFile(is, out);
-					final long contentSize = Files.size(contentPath);
-					flowFileResult = new FlowFileResult(source, null, attributes, contentSize);
-					outputFiles.add(flowFileResult);
+				Path contentPath = result.getOutputPath().resolve(UUID.randomUUID().toString() + ".dat");
+				final Map<String, String> attributes;
+				try (OutputStream out = Files.newOutputStream(contentPath)) {
+					attributes = unpackager.unpackageFlowFile(is, out);
 				} catch (Exception e) {
 					throw new Exception("Could not unpackage " + source.getAbsolutePath(), e);
 				}
 
-				if (contentPath != null && result.isUuidFilenames() && flowFileResult != null) {
-					String filename = flowFileResult.getRawAttributeExpressions().get(CoreAttributes.FILENAME.key());
-					if (filename != null) {
-						Path newContentPath = contentPath.getParent().resolve(filename);
-						Files.move(contentPath, newContentPath);
-						flowFileResult.setContentPath(new SourceFile(null, newContentPath.toAbsolutePath().toString(),
-								newContentPath.getFileName().getFileName().toString(),
-								flowFileResult.getContentSize()));
+				if (attributes == null) {
+					Files.deleteIfExists(contentPath);
+					throw new Exception("No FlowFile found in " + source.getAbsolutePath());
+				}
+
+				final String filename = result.isUuidFilenames() ? null
+						: toSafeFilename(attributes.get(CoreAttributes.FILENAME.key()));
+				if (filename != null) {
+					try {
+						contentPath = renameContent(contentPath, filename);
+					} catch (IOException e) {
+						// The content is kept under its UUID, and the rest of the stream can still be read.
+						errors.add(new FlowFileErrorResult(e, source));
 					}
 				}
 
+				outputFiles.add(new FlowFileResult(source, SourceFile.fromPath(null, contentPath), attributes,
+						Files.size(contentPath)));
 			} while (unpackager.hasMoreData());
 		} catch (Exception e) {
 			errors.add(new FlowFileErrorResult(e, source));
@@ -179,14 +229,14 @@ public class SubCommandUnpackage extends AbstractFlowFilesSubCommand {
 			return 1;
 		}
 
-		if (!Files.isDirectory(outputPath)) {
+		if (outputPath == null || !Files.isDirectory(outputPath)) {
 			final Exception exception = new FileNotFoundException(
-					"Output path not found: " + outputPath.toAbsolutePath().toString());
+					"Output path not found: " + (outputPath == null ? outputOption : outputPath.toAbsolutePath()));
 			errors.add(new FlowFileErrorResult(exception, source));
 		} else {
 			if (Files.isDirectory(inputPath)) {
 				try (final Stream<Path> files = Files.list(inputPath)) {
-					files.forEach(x -> {
+					files.filter(Files::isRegularFile).forEach(x -> {
 						final SourceFile newSource = SourceFile.fromPath(null, x);
 						try (final InputStream is = Files.newInputStream(x)) {
 							unpackageInputStream(result, is, newSource);
@@ -214,7 +264,7 @@ public class SubCommandUnpackage extends AbstractFlowFilesSubCommand {
 			return 1;
 		}
 
-		return 0;
+		return errors.isEmpty() ? 0 : 1;
 	}
 
 }

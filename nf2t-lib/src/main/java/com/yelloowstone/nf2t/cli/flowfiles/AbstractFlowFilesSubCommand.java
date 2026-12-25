@@ -14,12 +14,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import picocli.CommandLine.IVersionProvider;
 import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
 
 public abstract class AbstractFlowFilesSubCommand implements Callable<Integer>, IVersionProvider {
 
 	@Spec
 	private CommandSpec spec;
+
+	@Option(names = { "-h", "--help" }, usageHelp = true, description = "Show this help message and exit.")
+	private boolean helpRequested;
+
 	private final FlowFilePackageVersions packageVersions;
 	private final ObjectMapper mapper;
 
@@ -72,7 +77,11 @@ public abstract class AbstractFlowFilesSubCommand implements Callable<Integer>, 
 		Path resultsPath = resultsOption == null ? null : Paths.get(resultsOption);
 
 		if (extension.length() <= 0) {
-			extension = packageVersions.get(version).getFileExtension();
+			// An unknown version is reported by the calling subcommand.
+			final FlowFilePackageVersion packageVersion = packageVersions.get(version);
+			if (packageVersion != null) {
+				extension = packageVersion.getFileExtension();
+			}
 		}
 
 		if (resultsPath != null && Files.isDirectory(resultsPath)) {

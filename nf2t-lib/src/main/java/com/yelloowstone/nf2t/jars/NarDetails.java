@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -45,11 +46,15 @@ public class NarDetails {
 					outputStream.toByteArray());
 	
 			final DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
+			// NARs are untrusted, and a DOCTYPE could be used to read local files (XXE).
+			dbFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			dbFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 			final DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
 			final Document document = dBuilder.parse(byteArrayInputStream);
 			
 			return parse(document);
 		} catch(Exception e) {
+			System.err.println("Could not parse " + ze.getName() + ": " + e.getMessage());
 			return null;
 		}
 	}

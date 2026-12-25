@@ -10,6 +10,10 @@ public interface JarDetails {
 	
 	
 	public default String getMainManifestAttributeValue(String name) {
+		if(this.getManifest() == null) {
+			return null;
+		}
+
 		final String mainClass = this.getManifest().getMainAttributes().getValue(name);
 		
 		return mainClass;

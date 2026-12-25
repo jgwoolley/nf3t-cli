@@ -22,7 +22,7 @@ permissions:
 
 # Allow one concurrent deployment
 concurrency:
-  group: 'pages'
+  group: 'pages-${{ github.ref }}'
   cancel-in-progress: true
 
 jobs:
@@ -46,13 +46,17 @@ jobs:
       run: bash build.sh server
     - name: Run Tests
       run: bash test.sh
+    # Only pushes to main are deployed, pull requests are just built and tested.
     - name: Setup Pages
+      if: github.event_name == 'push'
       uses: actions/configure-pages@v3
     - name: Upload artifact
+      if: github.event_name == 'push'
       uses: actions/upload-pages-artifact@v3
       with:
         # Upload public repository
         path: './dist'
     - name: Deploy to GitHub Pages
+      if: github.event_name == 'push'
       id: deployment
       uses: actions/deploy-pages@v4
