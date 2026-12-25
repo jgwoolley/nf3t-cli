@@ -13,7 +13,7 @@ import picocli.CommandLine.Spec;
  * @author 26191568+jgwoolley@users.noreply.github.com
  */
 @Command(name = "flowfiles", aliases = { "ff" }, versionProvider = App.class, subcommands = { SubCommandUnpackage.class, SubCommandPackage.class, SubCommandGenerateSchema.class,
-		}, mixinStandardHelpOptions = true, description = "A Java CLI for parsing Apache NiFi FlowFileStreams. One or more FlowFiles can be serialized into a FlowFileStream, in one of three formats.")
+		}, mixinStandardHelpOptions = true, description = "Package and unpackage Apache NiFi FlowFileStreams. A FlowFileStream is a file containing one or more FlowFiles, in one of three versions.")
 public class SubCommandFlowFiles implements Callable<Integer>, IVersionProvider {
 
 	@Spec

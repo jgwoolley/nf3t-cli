@@ -1,4 +1,4 @@
-package com.yelloowstone.nf2t.mavenCentralCli;
+package com.yelloowstone.nf2t.cli.maven;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,14 +22,21 @@ import org.xml.sax.SAXException;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
 import com.yelloowstone.nf2t.maven.MavenProject;
 import com.yelloowstone.nf2t.utils.ProcessUtils;
 import com.yelloowstone.nf2t.maven.MavenCoordinate;
 
 
-@Command(name = "mavenCentral", description = "Packages Maven packages meant for the Maven Central Repository.")
-public class SubCommandGenerateMavenCentralZip extends AbstractSubCommand {
+@Command(name = "bundle", description = {
+		"Create a ZIP of each Maven project, ready to upload to the Maven Central Repository.",
+		"Each project must have a JAR, sources JAR, and JavaDoc JAR in its target directory, which is also where the ZIP is written." }, footerHeading = "%nExample:%n", footer = "  nf2t maven bundle --gpg-user jane@example.com my-lib")
+public class SubCommandGenerateMavenCentralZip extends AbstractMavenSubCommand {
+
+	@Option(names = { "-u",
+			"--gpg-user" }, paramLabel = "USER", description = "The local GPG user to sign the artifacts with. Maven Central requires signatures. Default: the artifacts are not signed.")
+	private String gpgUser;
 
 	private Integer signArtifact(final String gpgUser, final MavenProject project, final ZipOutputStream zos,
 			final Path artifactPath) throws IOException {
@@ -207,7 +214,7 @@ public class SubCommandGenerateMavenCentralZip extends AbstractSubCommand {
 	@Override
 	public Integer processProjects(List<MavenProject> mavenProjects) {
 		for (final MavenProject project : mavenProjects) {
-			final int returnCode = packageMavenCentral(getGpgUser(), project);
+			final int returnCode = packageMavenCentral(gpgUser, project);
 			if (returnCode != 0) {
 				return returnCode;
 			}
@@ -218,8 +225,7 @@ public class SubCommandGenerateMavenCentralZip extends AbstractSubCommand {
 
 	public static void main(String[] args) throws ParserConfigurationException, IOException {
 		int rc = new CommandLine(new SubCommandGenerateMavenCentralZip())
-				.execute(new String[] { "--resolveStragety", "GENERATE",
-						"--gpgUser", "0xCED254CF741FE1663B9BEC32D12C9545C6D5AA73", "--workdir", "..", "setup-project",
+				.execute(new String[] { "--gpg-user", "0xCED254CF741FE1663B9BEC32D12C9545C6D5AA73", "--workdir", "..",
 						"nf2t-cli" });
 		System.exit(rc);
 	}

@@ -1,4 +1,4 @@
-package com.yelloowstone.nf2t.mavenCentralCli;
+package com.yelloowstone.nf2t.cli.maven;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -14,21 +14,14 @@ import com.yelloowstone.nf2t.maven.MavenCoordinate;
 import com.yelloowstone.nf2t.maven.MavenParser;
 import com.yelloowstone.nf2t.maven.MavenProject;
 
-public abstract class AbstractSubCommand implements Callable<Integer> {
+public abstract class AbstractMavenSubCommand implements Callable<Integer> {
 
 	@Option(names = { "-w",
-			"--workdir" }, description = "The Working directory, which helps to determine the default paths of other arguments.", defaultValue = ".")
+			"--workdir" }, paramLabel = "DIR", description = "The directory that project directories are relative to. Default: the current directory.", defaultValue = ".")
 	private Path workdir;
 
-	@Option(names = { "--gpgUser", "-u" }, required = false, description = {
-			"The local GPG user that will be fed into GPG command." })
-	private String gpgUser;
-	
-	@Option(names= {"--mavenCoordinateFilters", "-m"}, description = "Only process projects matching the given Maven coordinate(s), formatted as groupId:artifactId[:packaging[:classifier]][:version].", required=false)
+	@Option(names= {"-m", "--maven-coordinate-filters"}, paramLabel = "COORDINATE", description = "Only process projects matching this Maven coordinate, formatted as groupId:artifactId[:packaging[:classifier]][:version]. Can be given more than once. Default: all projects.", required=false)
 	private String[] mavenCoordinateFilters = new String[0];
-	
-	@Option(names= {"--isPicocli", "-p"}, description = "Is Picocli Project.", defaultValue="false")
-	private boolean isPicocli;
 	
 	@Option(names = { "-h", "--help" }, usageHelp = true, description = "Show this help message and exit.")
 	private boolean helpRequested;
@@ -36,15 +29,18 @@ public abstract class AbstractSubCommand implements Callable<Integer> {
 	@Spec
 	private CommandSpec spec;
 
-	@Parameters(description = "The directories of the Maven projects to process, relative to the working directory.", defaultValue = ".")
+	@Parameters(paramLabel = "PROJECT_DIR", description = "The Maven projects to process, which must already be built. Default: the working directory itself.", defaultValue = ".")
 	private String[] projectDirNames;
 
 	public Path getWorkdir() {
 		return workdir;
 	}
 	
-	public String getGpgUser() {
-		return gpgUser;
+	/**
+	 * @return whether projects with a main class should be treated as Picocli applications.
+	 */
+	protected boolean isPicocli() {
+		return false;
 	}
 
 	public String[] getMavenCoordinateFilters() {
@@ -80,7 +76,7 @@ public abstract class AbstractSubCommand implements Callable<Integer> {
 		final MavenParser parser = new MavenParser();
 		
 		//TODO: Determine Maven coordinates
-		final List<MavenProject> mavenProjects = parser.parseMavenProjects(isPicocli, mavenCoordinateFiltersParsed, getInputPaths());
+		final List<MavenProject> mavenProjects = parser.parseMavenProjects(isPicocli(), mavenCoordinateFiltersParsed, getInputPaths());
 		if(mavenProjects == null) {
 			return 1;
 		}

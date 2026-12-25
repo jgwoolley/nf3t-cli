@@ -11,10 +11,10 @@ import com.fasterxml.jackson.module.jsonSchema.factories.SchemaFactoryWrapper;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-@Command(name = "gen-schema", description = "Generates a JSONSchema for the result of the Unpackage/Package commands.")
+@Command(name = "gen-schema", description = "Print the JSON Schema of the results printed by the package and unpackage commands.")
 public class SubCommandGenerateSchema extends AbstractFlowFilesSubCommand {
 
-	@Option(names = { "-o", "--out" }, description = "The output path.") 
+	@Option(names = { "-o", "--out" }, paramLabel = "PATH", description = "Also write the JSON Schema to this file, or to result.schema.json if it is a directory.") 
 	private String outputOption;
 	
 	@Override

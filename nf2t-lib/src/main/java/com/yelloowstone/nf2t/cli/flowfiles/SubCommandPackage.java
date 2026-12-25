@@ -22,29 +22,29 @@ import org.apache.nifi.util.FlowFilePackager;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-@Command(name = "package", description = "Packages FlowFileStream(s), information regarding this operation sent to standard out. See command arguments for furher details.")
+@Command(name = "package", description = { "Package files into a FlowFileStream.",
+		"The results, including the attributes, are printed as JSON. The exit code is 1 if there were any errors." }, footerHeading = "%nExamples:%n", footer = {
+				"  nf2t flowfiles package --in content/ --out data.flowfilev3",
+				"  nf2t flowfiles package --in a.txt --out . -a 'name=$${filename}.bak'" })
 public class SubCommandPackage extends AbstractFlowFilesSubCommand {
-	@Option(names = { "-v", "--version" }, defaultValue = "3", description = {
-			FlowFileStreamResult.VERSION_DESCRIPTION + " resulting FlowFile." })
+	@Option(names = { "-v", "--flowfile-version" }, paramLabel = "VERSION", description = "The FlowFile version to write: 1, 2, or 3. Version 1 can only contain one FlowFile. Default: ${DEFAULT-VALUE}.", defaultValue = "3")
 	private int version;
-	@Option(names = { "-e",
-			"--extension" }, defaultValue = "", description = FlowFileStreamResult.EXTENSION_PACKAGE_DESCRIPTION)
+	@Option(names = { "-e", "--extension" }, paramLabel = "EXTENSION", description = FlowFileStreamResult.EXTENSION_PACKAGE_DESCRIPTION
+			+ " Default: .flowfilev followed by the FlowFile version.", defaultValue = "")
 	private String extension;
-	@Option(names = { "-i", "--in" }, description = "The input path."
-			+ FlowFileStreamResult.INPUTPATH_PACKAGE_DESCRIPTION, required = true)
+	@Option(names = { "-i", "--in" }, paramLabel = "PATH", description = FlowFileStreamResult.INPUTPATH_PACKAGE_DESCRIPTION, required = true)
 	private String inputOption;
-	@Option(names = { "-o", "--out" }, description = "The output path."
-			+ FlowFileStreamResult.OUTPUTPATH_PACKAGE_DESCRIPTION, required = true)
+	@Option(names = { "-o", "--out" }, paramLabel = "PATH", description = FlowFileStreamResult.OUTPUTPATH_PACKAGE_DESCRIPTION, required = true)
 	private String outputOption;
-	@Option(names = { "-r", "--results" }, description = FlowFileStreamResult.RESULTS_PATH_DESCRIPTION)
+	@Option(names = { "-r", "--results" }, paramLabel = "PATH", description = FlowFileStreamResult.RESULTS_PATH_DESCRIPTION)
 	private String resultsPath;
-	@Option(names = { "-a",
-			"--attribute" }, description = FlowFileStreamResult.DEFAULT_ATTRIBUTES_DESCRIPTION, required = false)
+	@Option(names = { "-a", "--attribute" }, paramLabel = "KEY=EXPRESSION", description = FlowFileStreamResult.DEFAULT_ATTRIBUTES_DESCRIPTION
+			+ " Can be given more than once.")
 	private Map<String, String> rawAttributeExpressions;
-	@Option(names = { "-k",
-			"--keep-attributes" }, description = FlowFileStreamResult.KEEP_ATTRIBUTES_DESCRIPTION, defaultValue = "true", fallbackValue = "true", arity = "0..1", negatable = true, required = false)
+	@Option(names = { "-k", "--keep-attributes" }, paramLabel = "true|false", description = FlowFileStreamResult.KEEP_ATTRIBUTES_DESCRIPTION
+			+ " Default: ${DEFAULT-VALUE}.", defaultValue = "true", fallbackValue = "true", arity = "0..1", negatable = true)
 	private boolean keepAttributes;
-	
+
 	/**
 	 * Lists the files to package. The output file is never one of them, as it would
 	 * be read while it is being written, and grow without end.

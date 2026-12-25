@@ -29,11 +29,11 @@ else
 fi
 
 if [ "${mode}" == "server" ]; then
-    java -jar nf2t-cli/target/nf2t-cli-${version}.jar mavenCentral --isPicocli nf2t-cli nf2t-lib
+    java -jar nf2t-cli/target/nf2t-cli-${version}.jar maven bundle nf2t-cli nf2t-lib
 else 
-    java -jar nf2t-cli/target/nf2t-cli-${version}.jar mavenCentral --isPicocli --gpgUser 0xCED254CF741FE1663B9BEC32D12C9545C6D5AA73 nf2t-cli
+    java -jar nf2t-cli/target/nf2t-cli-${version}.jar maven bundle --gpg-user 0xCED254CF741FE1663B9BEC32D12C9545C6D5AA73 nf2t-cli
 fi 
 
 rm -rf ./dist
 
-java -jar nf2t-cli/target/nf2t-cli-${version}.jar jars docs --isPicocli nf2t-cli nf2t-lib
+java -jar nf2t-cli/target/nf2t-cli-${version}.jar maven docs --is-picocli nf2t-cli nf2t-lib

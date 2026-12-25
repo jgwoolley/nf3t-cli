@@ -8,7 +8,7 @@ import java.util.jar.Manifest;
 
 import com.yelloowstone.nf2t.cli.flowfiles.SubCommandFlowFiles;
 import com.yelloowstone.nf2t.cli.jars.SubCommandJars;
-import com.yelloowstone.nf2t.mavenCentralCli.SubCommandGenerateMavenCentralZip;
+import com.yelloowstone.nf2t.cli.maven.SubCommandMaven;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -21,8 +21,8 @@ import picocli.CommandLine.Spec;
  */
 @Command(name = "nf2t", versionProvider = App.class, subcommands = { SubCommandFlowFiles.class,
 		SubCommandJars.class,
-		SubCommandGenerateMavenCentralZip.class
-		}, mixinStandardHelpOptions = true, description = "A Java CLI for doing development involving Java, Maven, and Apache NiFi.")
+		SubCommandMaven.class
+		}, mixinStandardHelpOptions = true, description = "Tools for working with Apache NiFi FlowFiles, JAR and NAR files, and Maven projects.")
 public class App implements Callable<Integer>, IVersionProvider {
 	public static final String FILE_SIZE_ATTRIBUTE = "size";
 

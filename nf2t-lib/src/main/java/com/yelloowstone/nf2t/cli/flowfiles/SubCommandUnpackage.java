@@ -26,23 +26,24 @@ import org.apache.nifi.util.FlowFileUnpackager;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-@Command(name = "unpackage", description = "Unpackages FlowFileStream(s), information regarding this operation sent to standard out. See command arguments for furher details.")
+@Command(name = "unpackage", description = { "Extract the content and attributes of FlowFileStreams.",
+		"The results, including the attributes, are printed as JSON. The exit code is 1 if there were any errors." }, footerHeading = "%nExamples:%n", footer = {
+				"  nf2t flowfiles unpackage --in data.flowfilev3 --out content/",
+				"  nf2t flowfiles unpackage --in archive.zip --out content/ -r results.json" })
 public class SubCommandUnpackage extends AbstractFlowFilesSubCommand {
-	@Option(names = { "-v", "--version" }, defaultValue = "3", description = {
-			FlowFileStreamResult.VERSION_DESCRIPTION + " incoming FlowFileStream(s)." })
+	@Option(names = { "-v", "--flowfile-version" }, paramLabel = "VERSION", description = "The FlowFile version of the files matching --extension: 1, 2, or 3. Default: ${DEFAULT-VALUE}.", defaultValue = "3")
 	private int version;
-	@Option(names = { "-e",
-			"--extension" }, defaultValue = ".pkg", description = FlowFileStreamResult.EXTENSION_UNPACKAGE_DESCRIPTION)
+	@Option(names = { "-e", "--extension" }, paramLabel = "EXTENSION", description = FlowFileStreamResult.EXTENSION_UNPACKAGE_DESCRIPTION
+			+ " Default: ${DEFAULT-VALUE}.", defaultValue = ".pkg")
 	private String extension;
-	@Option(names = { "-i", "--in" }, description = "The input path."
-			+ FlowFileStreamResult.INPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
+	@Option(names = { "-i", "--in" }, paramLabel = "PATH", description = FlowFileStreamResult.INPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
 	private String inputOption;
-	@Option(names = { "-o", "--out" }, description = "The output path."
-			+ FlowFileStreamResult.OUTPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
+	@Option(names = { "-o", "--out" }, paramLabel = "DIR", description = FlowFileStreamResult.OUTPUTPATH_UNPACKAGE_DESCRIPTION, required = true)
 	private String outputOption;
-	@Option(names = { "-u", "--uuid" }, description = FlowFileStreamResult.UUID_DESCRIPTION, defaultValue = "false", fallbackValue = "true", arity = "0..1")
+	@Option(names = { "-u", "--uuid" }, paramLabel = "true|false", description = FlowFileStreamResult.UUID_DESCRIPTION
+			+ " Default: ${DEFAULT-VALUE}.", defaultValue = "false", fallbackValue = "true", arity = "0..1")
 	private boolean uuidFilenames;
-	@Option(names = { "-r", "--results" }, description = FlowFileStreamResult.RESULTS_PATH_DESCRIPTION)
+	@Option(names = { "-r", "--results" }, paramLabel = "PATH", description = FlowFileStreamResult.RESULTS_PATH_DESCRIPTION)
 	private String resultsPath;
 
 	/**

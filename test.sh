@@ -61,5 +61,4 @@ rm *.mvnhelp
 
 prefix_name="${artifactId}-${version}"
 
-# java -jar ./target/${prefix_name}.jar jars docs --resolveStragety EXISTING --workdir .. nf2t-lib/target nf2t-cli/target
-java -jar ./target/${prefix_name}.jar jars docs --workdir .. nf2t-lib nf2t-cli
+java -jar ./target/${prefix_name}.jar maven docs --workdir .. nf2t-lib nf2t-cli

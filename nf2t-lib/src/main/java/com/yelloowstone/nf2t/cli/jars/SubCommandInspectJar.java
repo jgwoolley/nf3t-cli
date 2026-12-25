@@ -16,13 +16,15 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
-@Command(name = "validateJar", aliases = { "validateNar" }, description = "This command parses a Java Archive file (JAR), as well as the extension-manifest.xml from a NiFi Archive File (NAR), which should be present in a valid NAR.")
-public class SubCommandValidateJar implements Callable<Integer>, IVersionProvider {
+@Command(name = "inspect", description = {
+		"Print the details of JAR or NAR files as JSON, with one line for each file.",
+		"This includes the manifest, the Maven coordinates, and for a NAR the extensions listed in its extension-manifest.xml." }, footerHeading = "%nExample:%n", footer = "  nf2t jars inspect my-processors.nar")
+public class SubCommandInspectJar implements Callable<Integer>, IVersionProvider {
 
 	@Option(names = { "-h", "--help" }, usageHelp = true, description = "Show this help message and exit.")
 	private boolean helpRequested;
 
-	@Parameters(arity = "1..*", paramLabel = "FILE", description = "The JAR or NAR file(s) to parse.")
+	@Parameters(arity = "1..*", paramLabel = "FILE", description = "The JAR or NAR files to inspect.")
 	private Path[] narPaths;
 	private final ObjectMapper mapper;
 	private final MavenParser jarParser;
@@ -30,7 +32,7 @@ public class SubCommandValidateJar implements Callable<Integer>, IVersionProvide
 	@Spec
 	private CommandSpec spec;
 
-	public SubCommandValidateJar() {
+	public SubCommandInspectJar() {
 		super();
 		this.mapper = new ObjectMapper();
 		this.jarParser = new MavenParser();

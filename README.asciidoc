@@ -37,6 +37,45 @@ ifndef::env-github[]
 |===
 endif::[]
 
+== Usage
+
+|===
+|Command|Description
+
+|`nf2t flowfiles package`|Package files into a FlowFileStream.
+|`nf2t flowfiles unpackage`|Extract the content and attributes of FlowFileStreams.
+|`nf2t flowfiles gen-schema`|Print the JSON Schema of the results printed by the package and unpackage commands.
+|`nf2t jars inspect`|Print the details of JAR or NAR files.
+|`nf2t maven docs`|Generate a documentation website for Maven projects.
+|`nf2t maven bundle`|Create a ZIP of each Maven project, ready to upload to the Maven Central Repository.
+|===
+
+Every command has a `--help` option. When using the JAR, replace `nf2t` with `java -jar nf2t-cli-<version>.jar`.
+
+----
+# Package a directory of files, setting an attribute on each FlowFile
+nf2t flowfiles package --in content/ --out data.flowfilev3 --attribute source=cli
+
+# Unpackage it, and save the attributes
+nf2t flowfiles unpackage --in data.flowfilev3 --out unpackaged/ --results results.json
+----
+
+=== Renamed Commands and Options
+
+These were renamed after version 0.1.1, and the old names no longer work.
+
+|===
+|Old|New
+
+|`jars validateJar`, `jars validateNar`|`jars inspect`
+|`jars docs`|`maven docs`
+|`mavenCentral`|`maven bundle`
+|`--version` (package and unpackage)|`--flowfile-version`, `-v` still works
+|`--gpgUser`|`--gpg-user`, only for `maven bundle`
+|`--isPicocli`|`--is-picocli`, only for `maven docs`
+|`--mavenCoordinateFilters`|`--maven-coordinate-filters`
+|===
+
 == Background
 
 While the Apache Foundation has its own Unpackager (link:https://github.com/apache/nifi/blob/main/nifi-commons/nifi-flowfile-packager/src/main/java/org/apache/nifi/util/Unpackage.java[nifi-flowfile-packager]). It lacks a packager, and dumps all attributes into their own text files which is a little messy for large projects. This CLI dumps all FlowFile Attributes to the STDOUT (Standard Output), and thus can easily be redirected to a file.

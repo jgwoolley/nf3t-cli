@@ -1,4 +1,4 @@
-package com.yelloowstone.nf2t.mavenCentralCli;
+package com.yelloowstone.nf2t.cli.maven;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -34,12 +34,24 @@ import freemarker.template.Template;
 import freemarker.template.TemplateExceptionHandler;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
-@Command(name = "docs", description = "Packages documentation, including ManPages, and JavaDocs.")
-public class SubCommandGenerateDocs extends AbstractSubCommand {
+@Command(name = "docs", description = {
+		"Generate a documentation website for Maven projects.",
+		"This includes the JavaDocs, build artifacts, and optionally the man pages of each project. It is written to the dist directory within the working directory." }, footerHeading = "%nExample:%n", footer = "  nf2t maven docs --is-picocli my-cli my-lib")
+public class SubCommandGenerateDocs extends AbstractMavenSubCommand {
+
+	@Option(names = { "-p",
+			"--is-picocli" }, description = "Generate man pages for projects with a main class, which must be a Picocli command.")
+	private boolean isPicocli;
 
 	public SubCommandGenerateDocs() throws ParserConfigurationException, IOException {
 		super();
+	}
+
+	@Override
+	protected boolean isPicocli() {
+		return isPicocli;
 	}
 
 	private static String loadResourceAsString(String resourcePath) throws IOException {
@@ -476,8 +488,7 @@ public class SubCommandGenerateDocs extends AbstractSubCommand {
 	}
 
 	public static void main(String[] args) throws ParserConfigurationException, IOException {
-		int rc = new CommandLine(new SubCommandGenerateDocs()).execute(new String[] { "--gpgUser",
-				"0xCED254CF741FE1663B9BEC32D12C9545C6D5AA73", "--workdir", "..", "--isPicocli", "nf2t-cli" });
+		int rc = new CommandLine(new SubCommandGenerateDocs()).execute(new String[] { "--workdir", "..", "--is-picocli", "nf2t-cli" });
 		System.exit(rc);
 	}
 }

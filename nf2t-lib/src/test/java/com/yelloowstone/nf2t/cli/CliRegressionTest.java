@@ -269,7 +269,7 @@ public class CliRegressionTest {
 	public void packageRejectsInvalidVersion() throws Exception {
 		Files.writeString(in.resolve("a.txt"), "hello");
 
-		final Execution execution = packageFiles(in, out, "--version", "9");
+		final Execution execution = packageFiles(in, out, "--flowfile-version", "9");
 
 		Assert.assertEquals(1, execution.exitCode);
 		assertNoStackTrace(execution);
@@ -282,7 +282,7 @@ public class CliRegressionTest {
 		Files.writeString(in.resolve("a.txt"), "hello");
 		Files.writeString(in.resolve("b.txt"), "world");
 
-		final Execution execution = packageFiles(in, out, "--version", "1");
+		final Execution execution = packageFiles(in, out, "--flowfile-version", "1");
 
 		Assert.assertEquals(1, execution.exitCode);
 		Assert.assertTrue(json(execution).at("/errors/0/exception").asText().contains("version 1 can only contain one"));
@@ -304,7 +304,7 @@ public class CliRegressionTest {
 	}
 
 	@Test
-	public void validateJarDoesNotResolveExternalEntities() throws Exception {
+	public void inspectJarDoesNotResolveExternalEntities() throws Exception {
 		final Path secret = Files.writeString(in.resolve("secret.txt"), "TOP-SECRET");
 		final Path nar = in.resolve("a.nar");
 		final Map<String, String> entries = new HashMap<>();
@@ -313,19 +313,19 @@ public class CliRegressionTest {
 				+ "\">]><extensionManifest><systemApiVersion>&x;</systemApiVersion><extensions/></extensionManifest>");
 		Files.write(nar, zip(entries));
 
-		final Execution execution = execute("jars", "validateJar", nar);
+		final Execution execution = execute("jars", "inspect", nar);
 
 		Assert.assertEquals(0, execution.exitCode);
 		Assert.assertFalse(execution.stdout, execution.stdout.contains("TOP-SECRET"));
 	}
 
 	@Test
-	public void validateJarParsesNar() throws Exception {
+	public void inspectJarParsesNar() throws Exception {
 		final Path nar = in.resolve("a.nar");
 		Files.write(nar, zip(Collections.singletonMap("META-INF/docs/extension-manifest.xml",
 				"<extensionManifest><systemApiVersion>1.23.2</systemApiVersion><extensions/></extensionManifest>")));
 
-		final Execution execution = execute("jars", "validateJar", nar);
+		final Execution execution = execute("jars", "inspect", nar);
 
 		// This also has no META-INF/MANIFEST.MF
 		Assert.assertEquals(0, execution.exitCode);
@@ -334,8 +334,8 @@ public class CliRegressionTest {
 	}
 
 	@Test
-	public void validateJarRequiresFile() {
-		final Execution execution = execute("jars", "validateJar");
+	public void inspectJarRequiresFile() {
+		final Execution execution = execute("jars", "inspect");
 		Assert.assertEquals(2, execution.exitCode);
 		assertNoStackTrace(execution);
 	}
@@ -357,8 +357,8 @@ public class CliRegressionTest {
 	public void docsReportsManPageFailureInExitCode() throws Exception {
 		createProject("a", "does.not.Exist");
 
-		Assert.assertEquals(0, execute("jars", "docs", "--workdir", in, "a").exitCode);
-		Assert.assertNotEquals(0, execute("jars", "docs", "--workdir", in, "--isPicocli", "a").exitCode);
+		Assert.assertEquals(0, execute("maven", "docs", "--workdir", in, "a").exitCode);
+		Assert.assertNotEquals(0, execute("maven", "docs", "--workdir", in, "--is-picocli", "a").exitCode);
 	}
 
 	@Test
@@ -366,12 +366,12 @@ public class CliRegressionTest {
 		createProject("a", null);
 		createProject("b", null);
 
-		Assert.assertEquals(0, execute("jars", "docs", "--workdir", in, "-m", "com.example:b", "a", "b").exitCode);
+		Assert.assertEquals(0, execute("maven", "docs", "--workdir", in, "-m", "com.example:b", "a", "b").exitCode);
 		Assert.assertEquals(Arrays.asList("b", "index.html"), list(in.resolve("dist")));
 
-		Assert.assertEquals(1, execute("jars", "docs", "--workdir", in, "-m", "com.example:c", "a", "b").exitCode);
+		Assert.assertEquals(1, execute("maven", "docs", "--workdir", in, "-m", "com.example:c", "a", "b").exitCode);
 
-		final Execution invalid = execute("jars", "docs", "--workdir", in, "-m", "invalid", "a");
+		final Execution invalid = execute("maven", "docs", "--workdir", in, "-m", "invalid", "a");
 		Assert.assertEquals(2, invalid.exitCode);
 		assertNoStackTrace(invalid);
 	}
@@ -389,6 +389,33 @@ public class CliRegressionTest {
 	@Test
 	public void allCommandsHaveHelp() {
 		assertHelp(new CommandLine(new App()), new ArrayList<>());
+	}
+
+	@Test
+	public void optionsWithoutAnEffectAreRejected() {
+		// These would otherwise be ignored without a warning
+		Assert.assertEquals(2, execute("maven", "docs", "--gpg-user", "user").exitCode);
+		Assert.assertEquals(2, execute("maven", "bundle", "--is-picocli").exitCode);
+	}
+
+	@Test
+	public void optionsHaveDescriptionsAndConsistentNames() {
+		assertOptions(new CommandLine(new App()));
+	}
+
+	private static void assertOptions(final CommandLine cmd) {
+		cmd.getCommandSpec().options().forEach(option -> {
+			Assert.assertTrue(option.toString(), option.description().length > 0);
+			Assert.assertTrue(option.longestName(), option.longestName().matches("--[a-z]+(-[a-z]+)*"));
+		});
+		// Examples that are wrapped cannot be copied and pasted
+		for (final String example : cmd.getCommandSpec().usageMessage().footer()) {
+			Assert.assertTrue(example, example.length() < cmd.getUsageHelpWidth());
+		}
+		cmd.getSubcommands().forEach((name, subcommand) -> {
+			Assert.assertTrue(name, name.matches("[a-z]+(-[a-z]+)*"));
+			assertOptions(subcommand);
+		});
 	}
 
 	private static void assertHelp(final CommandLine cmd, final List<Object> path) {

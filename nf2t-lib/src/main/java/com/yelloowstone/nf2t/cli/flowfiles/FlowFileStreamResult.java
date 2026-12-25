@@ -14,49 +14,40 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
  */
 public class FlowFileStreamResult {
 
-	private static final String UNPACKAGE_DESCRIPTION = " For the unpackage command, ";
-	private static final String PACKAGE_DESCRIPTION = " For the package command, ";
+	private static final String UNPACKAGE_DESCRIPTION = " For the unpackage command: ";
+	private static final String PACKAGE_DESCRIPTION = " For the package command: ";
 
-	protected static final String EXTENSION_DESCRIPTION = "This is the extension  ";
+	protected static final String EXTENSION_UNPACKAGE_DESCRIPTION = "The extension of the files to read using the given FlowFile version. Other files ending with .flowfilev1, .flowfilev2, or .flowfilev3 are read using the version in their extension, and any remaining files are skipped.";
 
-	protected static final String EXTENSION_UNPACKAGE_DESCRIPTION = UNPACKAGE_DESCRIPTION
-			+ "it is used to determine whether or not an incoming file is a FlowFileStream of the specified version.";
+	protected static final String EXTENSION_PACKAGE_DESCRIPTION = "The extension of the created file, when the output path is a directory.";
 
-	protected static final String EXTENSION_PACKAGE_DESCRIPTION = PACKAGE_DESCRIPTION
-			+ "it will be used to generate the outgoing extension of the specified version.";
-
-	@JsonPropertyDescription(EXTENSION_DESCRIPTION + EXTENSION_UNPACKAGE_DESCRIPTION + EXTENSION_PACKAGE_DESCRIPTION)
+	@JsonPropertyDescription("The file extension." + UNPACKAGE_DESCRIPTION + EXTENSION_UNPACKAGE_DESCRIPTION + PACKAGE_DESCRIPTION
+			+ EXTENSION_PACKAGE_DESCRIPTION)
 	@JsonProperty("extension")
 	final private String extension;
 
-	protected static final String VERSION_DESCRIPTION = "This is the FlowFileStream version of the ";
-	@JsonPropertyDescription(VERSION_DESCRIPTION + "file.")
+	@JsonPropertyDescription("The FlowFile version: 1, 2, or 3.")
 	@JsonProperty("version")
 	final private int version;
 
-	protected static final String UUID_DESCRIPTION = UNPACKAGE_DESCRIPTION
-			+ "Will make all unpackaged content filename(s) UUIDs. Otherwise the filename attribute is used, with a number appended if that name is already taken.";
+	protected static final String UUID_DESCRIPTION = "Name the content files using random UUIDs. Otherwise the filename attribute is used, with a number added if that name is already taken.";
 
-	@JsonPropertyDescription(UUID_DESCRIPTION)
+	@JsonPropertyDescription("For the unpackage command: " + UUID_DESCRIPTION)
 	@JsonProperty("uuidFilenames")
 	private boolean uuidFilenames;
 
-	protected static final String INPUTPATH_UNPACKAGE_DESCRIPTION = UNPACKAGE_DESCRIPTION
-			+ "a single FlowFileStream file, a directory of FlowFileStream files, a directory containing .ZIP or .TAR.GZ files containing FlowFileStream(s), or a single .ZIP or .TAR.GZ file containing FlowFileStream(s).";
-	protected static final String INPUTPATH_PACKAGE_DESCRIPTION = PACKAGE_DESCRIPTION
-			+ "a directory or file containing FlowFile content.";
-	@JsonPropertyDescription("The input path. " + INPUTPATH_UNPACKAGE_DESCRIPTION + INPUTPATH_PACKAGE_DESCRIPTION
-			+ "Represented by Java URI format.")
+	protected static final String INPUTPATH_UNPACKAGE_DESCRIPTION = "A FlowFileStream, a .zip or .tar.gz file containing FlowFileStreams, or a directory of any of these.";
+	protected static final String INPUTPATH_PACKAGE_DESCRIPTION = "A file, or a directory of files, to use as the FlowFile content. Subdirectories are ignored.";
+	@JsonPropertyDescription("The input path, represented by Java URI format." + UNPACKAGE_DESCRIPTION
+			+ INPUTPATH_UNPACKAGE_DESCRIPTION + PACKAGE_DESCRIPTION + INPUTPATH_PACKAGE_DESCRIPTION)
 	@JsonProperty("inputPath")
 	final private Path inputPath;
 
-	protected static final String OUTPUTPATH_UNPACKAGE_DESCRIPTION = UNPACKAGE_DESCRIPTION
-			+ "a directory containing the FlowFile content.";
-	protected static final String OUTPUTPATH_PACKAGE_DESCRIPTION = PACKAGE_DESCRIPTION
-			+ "a directory where a FlowFileStream will be created containing all the incoming content with a default filename, or the full path to the FlowFileStream.";
+	protected static final String OUTPUTPATH_UNPACKAGE_DESCRIPTION = "An existing directory to write the FlowFile content to.";
+	protected static final String OUTPUTPATH_PACKAGE_DESCRIPTION = "The FlowFileStream to create, or an existing directory to create it in with the name \"data\".";
 
-	@JsonPropertyDescription("The output path. " + OUTPUTPATH_UNPACKAGE_DESCRIPTION + OUTPUTPATH_PACKAGE_DESCRIPTION
-			+ "Represented by Java URI format.")
+	@JsonPropertyDescription("The output path, represented by Java URI format." + UNPACKAGE_DESCRIPTION
+			+ OUTPUTPATH_UNPACKAGE_DESCRIPTION + PACKAGE_DESCRIPTION + OUTPUTPATH_PACKAGE_DESCRIPTION)
 	@JsonProperty("outputPath")
 	private Path outputPath;
 
@@ -71,19 +62,19 @@ public class FlowFileStreamResult {
 	@JsonProperty("outputFiles")
 	final private List<FlowFileResult> outputFiles = new ArrayList<>();
 
-	protected static final String RESULTS_PATH_DESCRIPTION = "An optional field to specify an output for the results JSON.";
+	protected static final String RESULTS_PATH_DESCRIPTION = "Also write the JSON results to this file, or to results.json if it is a directory.";
 
 	@JsonPropertyDescription(RESULTS_PATH_DESCRIPTION)
 	@JsonProperty("resultsPath")
 	final private Path resultsPath;
 
-	protected static final String DEFAULT_ATTRIBUTES_DESCRIPTION = "FlowFile Attribute Key-Value Pairs to set on an outgoing FlowFile(s), where the value is an FlowFile Expressions and resolves against the other attributes.";
+	protected static final String DEFAULT_ATTRIBUTES_DESCRIPTION = "An attribute to set on each FlowFile. The value can be a NiFi Expression that uses the other attributes.";
 
 	@JsonPropertyDescription(DEFAULT_ATTRIBUTES_DESCRIPTION)
 	@JsonProperty("defaultAttributes")
 	final Map<String, String> rawAttributeExpressions;
 
-	protected static final String KEEP_ATTRIBUTES_DESCRIPTION = "Keep default FlowFile attributes generated by nf2t-cli. This is the default.";
+	protected static final String KEEP_ATTRIBUTES_DESCRIPTION = "Add the default attributes to each FlowFile, such as filename, path, size, and mime.type.";
 
 	@JsonPropertyDescription(KEEP_ATTRIBUTES_DESCRIPTION)
 	@JsonProperty("keepAttributes")
